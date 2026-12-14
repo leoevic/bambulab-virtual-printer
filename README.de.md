@@ -53,6 +53,31 @@ Computer und Steuerdisplay müssen sich im LAN erreichen können. Die TCP-Ports 
 
 In der Webverwaltung von xTouch-CN ein LAN-Gerät hinzufügen: LAN-IP des Computers, Zugangscode `12345678` und die virtuelle Seriennummer `XTSIM…`, die auf der Simulatorseite angezeigt wird. Standardmäßig wird TLS MQTT auf Port 8883 verwendet.
 
+## Datei-Upload und Druckstart (FTPS)
+
+Wie ein echter Drucker nimmt der Simulator Dateien per **implizitem FTPS auf Port 990** an (Benutzer `bblp`, Zugangscode `12345678`, passiver Modus). Der Dienst startet standardmäßig; `--ftp-port` ändert den Port, `--ftp-port 0` schaltet ihn ab. Die Dateien liegen unter `data/sdcard/` und werden von allen virtuellen Druckern gemeinsam genutzt, weil FTP keine Seriennummer kennt. Grenzen: 512 MiB je Datei, 2 GiB insgesamt, 200 Dateien.
+
+```python
+import bambulabs_api as bl
+
+printer = bl.Printer("IP-DES-SIMULATORS", "12345678", "XTSIMP1S")
+printer.connect()
+# warten, bis printer.mqtt_client_ready() wahr ist
+with open("teil.gcode.3mf", "rb") as datei:
+    printer.upload_file(datei, "teil.gcode.3mf")
+printer.start_print("teil.gcode.3mf", 1)
+```
+
+Die MQTT-Befehle `project_file` und `gcode_file` starten einen simulierten Druck: etwa 6 Sekunden `PREPARE`, danach `RUNNING`. Fehlt die Datei oder läuft bereits ein Druck, wird der Befehl mit `9001` abgelehnt. Der Dateiinhalt wird nicht ausgewertet: Temperaturen, Schichtzahl und Dauer stammen nicht aus der Datei.
+
+Unter Linux erfordert Port 990 meist zusätzliche Berechtigungen (z. B. `sudo sysctl net.ipv4.ip_unprivileged_port_start=990`).
+
+### Aus Docker-Containern verbinden
+
+Läuft die Client-App in Docker und der Simulator auf dem Host, `host.docker.internal` oder die IPv4-LAN-IP des Hosts verwenden (unter Linux in Compose zusätzlich `extra_hosts: ["host.docker.internal:host-gateway"]`). Den Simulator dafür mit `--bind 0.0.0.0` starten.
+
+`OSError: [Errno 101] Network is unreachable` kann hier irreführen: `host.docker.internal` hat neben der IPv4- auch eine IPv6-Adresse, die im Container oft nicht erreichbar ist. Schlägt die IPv4-Verbindung ebenfalls fehl (z. B. „Connection refused“, weil der Dienst nicht läuft), meldet Python nur den IPv6-Fehler. Also zuerst prüfen, ob der Dienst läuft und die Firewall TCP 990 und 8883 freigibt.
+
 ## Kamera- und Videotests
 
 Kamerastreams und Druckvorschaubilder sind getrennte Funktionen. Der Simulator bietet weder den Auftragsverlauf der Bambu Cloud noch das offizielle Thumbnail-CDN; Vorschaubilder von Cloud-Aufträgen setzen einen echten Druckauftrag voraus. Lokale Videotests hängen nicht von Cloud-Bildern ab. xTouch-CN kann eine lokale Kameraverbindung automatisch über die Seriennummer verknüpfen; bei mehreren passenden lokalen Kandidaten ist eine ausdrückliche Auswahl nötig.
@@ -95,7 +120,7 @@ Ports unter 1024 können unter Linux zusätzliche Berechtigungen erfordern. Rein
 { "service": "rtsps", "enabled": true, "port": 322 }
 ```
 
-`service` ist `mqtt`, `rtsps` oder `jpeg`. Beim Stoppen werden die Clients dieses Dienstes getrennt; die anderen Dienste bleiben verfügbar. Ports liegen zwischen 1 und 65535. Der Aktivierungsstatus wird nicht gespeichert.
+`service` ist `mqtt`, `ftps`, `rtsps` oder `jpeg`. Beim Stoppen werden die Clients dieses Dienstes getrennt; die anderen Dienste bleiben verfügbar. Ports liegen zwischen 1 und 65535. Der Aktivierungsstatus wird nicht gespeichert.
 
 ### Kamera-API
 
@@ -161,7 +186,7 @@ Unterstützt werden bis zu 100 virtuelle Konfigurationen, 24 MQTT-Verbindungen u
 ### Regressionstests
 
 ```sh
-python -m unittest -v selftest camera_test diagnostics_test
+python -m unittest -v selftest camera_test diagnostics_test ftps_test
 ```
 
 Die Tests decken Modell-/AMS-Status, Temperatur- und Trocknungsgrenzen, Bindungen, externe Spulen, kalte Extrusion, TLS-Authentifizierung, QoS 0/1, Topic-Isolation, Keepalive, langsame Clients, Deltas und den Schutz vor Cross-Origin-Schreibzugriffen ab.
@@ -198,6 +223,7 @@ Die Protokolle liegen unter `data/logs/` bzw. unter `logs/` in einem eigenen `--
 | ------------ | ----------------------------------------------------------------------------------------- |
 | `runtime`    | Start, Dienste, Konfiguration und Ausnahmen                                               |
 | `mqtt`       | Kommunikation von Drucker und AMS                                                         |
+| `ftps`       | FTPS-Dateiübertragungen |
 | `camera`     | RTSPS-/JPEG-Kameraübertragung                                                             |
 | `http`       | Anfragen an Verwaltungsseite und API                                                      |
 | `comparison` | Zusammenfassungen des Nur-Lese-Vergleichs; entstehen nur beim manuellen Start des Tools   |
@@ -217,11 +243,11 @@ Passwörter, Tokens, Zugangscodes und Autorisierungsfelder werden geschwärzt. H
 | Delta wird sofort überschrieben                               | Automatische Meldungen pausieren; auf Steuerbefehle oder manuelle Vollberichte prüfen                                   |
 | RFID oder Trocknung abgelehnt                                 | AMS-Typ, Slot, Bindung, Temperatur, Dauer und Belegtstatus prüfen; Lite hat weder RFID noch Trocknung                   |
 
-Der Simulator leitet niemals Befehle an echte Drucker weiter. FTP, echte Cloud-Authentifizierung, vollständige Mechanik- und Magazinabläufe sowie die Physik der Trocknung werden nicht nachgebildet. MQTT ist eine Testteilmenge ohne QoS 2, Wildcard-Abonnements, Retained Messages, persistente Sessions und Last Will. Protokolltests für neuere Modelle sind keine Validierung am physischen Drucker.
+Der Simulator leitet niemals Befehle an echte Drucker weiter. Echte Cloud-Authentifizierung, vollständige Mechanik- und Magazinabläufe sowie die Physik der Trocknung werden nicht nachgebildet. MQTT ist eine Testteilmenge ohne QoS 2, Wildcard-Abonnements, Retained Messages, persistente Sessions und Last Will. Protokolltests für neuere Modelle sind keine Validierung am physischen Drucker.
 
 ## Entwicklung und Lizenz
 
-Die Regressionstests mit `python -m unittest -v selftest camera_test diagnostics_test` ausführen. Die Oberfläche verwendet natives JavaScript und braucht keinen Frontend-Build. `model.py` implementiert Druckerstatus und Befehle; MQTT, Kameras, Dienstverwaltung und Diagnose sind eigene Module. `catalog.json` enthält Momentaufnahmen der Funktionen und die Upstream-Quellen. Die deutschen Oberflächentexte stehen in `web/locales.de.js`; die Schlüssel entsprechen denen in `web/locales.js`.
+Die Regressionstests mit `python -m unittest -v selftest camera_test diagnostics_test ftps_test` ausführen. Die Oberfläche verwendet natives JavaScript und braucht keinen Frontend-Build. `model.py` implementiert Druckerstatus und Befehle; MQTT, Kameras, Dienstverwaltung und Diagnose sind eigene Module. `catalog.json` enthält Momentaufnahmen der Funktionen und die Upstream-Quellen. Die deutschen Oberflächentexte stehen in `web/locales.de.js`; die Schlüssel entsprechen denen in `web/locales.js`.
 
 Der Quellcode steht unter der GPLv3. Hinweise zu Bildern, Funktionsdaten und Abhängigkeiten siehe [Lizenz und Quellenangaben](LICENSE.md).
 

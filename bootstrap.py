@@ -42,6 +42,7 @@ def main():
     print(f"Python {sys.version.split()[0]} | {ssl.OPENSSL_VERSION}", flush=True)
     for name in (
         "catalog.json",
+        "ftps.py",
         "VERSION",
         "web/index.html",
         "web/i18n.js",

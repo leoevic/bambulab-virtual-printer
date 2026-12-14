@@ -23,6 +23,11 @@ CHANNELS = {
         "Printer communication",
         "虚拟设备命令、参数校验、回复和发送到订阅者的状态报文。",
     ),
+    "ftps": (
+        "文件传输",
+        "File transfer",
+        "FTPS 登录、上传、下载、删除和传输错误；不记录访问码与文件内容。",
+    ),
     "camera": (
         "摄像头传输",
         "Camera transport",
@@ -40,7 +45,7 @@ CHANNELS = {
     ),
 }
 FILE_NAME = re.compile(
-    r"\d{8}T\d{9}Z-\d+-[0-9a-f]{8}--(runtime|mqtt|camera|http|comparison)\.jsonl(?:\.[1-3])?"
+    r"\d{8}T\d{9}Z-\d+-[0-9a-f]{8}--(runtime|mqtt|ftps|camera|http|comparison)\.jsonl(?:\.[1-3])?"
 )
 
 

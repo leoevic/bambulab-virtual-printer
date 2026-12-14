@@ -349,11 +349,20 @@ export const messages = {
   "个文件 · 保留 7 天、总量最多 64 MiB · UTC 会话命名":
     "Dateien · 7 Tage aufbewahrt, insgesamt max. 64 MiB · Sitzungsnamen in UTC",
   "加载中…": "Wird geladen…",
+  "文件传输":
+    "Dateiübertragung",
+  "FTPS 登录、上传、下载、删除和传输错误；不记录访问码与文件内容。":
+    "FTPS-Anmeldungen, Uploads, Downloads, Löschvorgänge und Übertragungsfehler. Zugangscodes und Dateiinhalte werden nicht aufgezeichnet.",
+  "FTPS 文件存储":
+    "FTPS-Dateispeicher",
+  "TLS / FTPS · 文件上传、下载与打印启动":
+    "TLS / FTPS · Upload, Download und Druckstart",
   "BambuLab Virtual Printer · 机型 / AMS 能力":
     "BambuLab Virtual Printer · Drucker- / AMS-Funktionen",
 };
 
 export const templates = [
+  ["存储文件 {0} 个 · {1} MiB", "Gespeicherte Dateien: {0} · {1} MiB"],
   [
     "模拟器在线 · {0} 个 MQTT 连接 · {1} min",
     "Simulator online · {0} MQTT-Verbindungen · {1} min",
@@ -444,6 +453,10 @@ export const errors = {
     "Virtuelle Bewegung liegt außerhalb der Testgrenzen",
   "Command not implemented; no false success":
     "Befehl wird nicht simuliert; es wird kein falscher Erfolg gemeldet",
+  "Print file not found on virtual SD card":
+    "Druckdatei nicht auf der virtuellen SD-Karte gefunden",
+  "Printer busy":
+    "Drucker ist beschäftigt",
   "Failed to fetch":
     "Verwaltungsdienst nicht erreichbar; bitte prüfen, ob er läuft",
   "The operation was aborted due to timeout":

@@ -124,11 +124,13 @@ const serviceBusy = new Set();
 const serviceInfo = new Map();
 const titles = {
   mqtt: "MQTT 打印机",
+  ftps: "FTPS 文件存储",
   rtsps: "RTSPS 视频",
   jpeg: "JPEG 摄像头",
 };
 const descriptions = {
   mqtt: "TLS MQTT · 状态、控制回复与 AMS 联调",
+  ftps: "TLS / FTPS · 文件上传、下载与打印启动",
   rtsps: "TLS / H.264 · 视频、认证与断流测试",
   jpeg: "TLS / JPEG · 图像传输与异常边界测试",
 };
@@ -136,7 +138,7 @@ function createServiceCard(name, info) {
   const row = document.createElement("article");
   row.id = "service-" + name;
   row.className = "service-card";
-  row.innerHTML = `<div class="heading"><h3>${titles[name]}</h3><span class="badge" id="status-${name}" role="status"></span></div><p class="muted">${descriptions[name]}</p><label>监听端口<input id="port-${name}" type="number" min="1" max="65535" required aria-label="${titles[name]} 监听端口"></label><p class="service-detail" id="detail-${name}"></p><button id="toggle-${name}"></button>`;
+  row.innerHTML = `<div class="heading"><h3>${titles[name]}</h3><span class="badge" id="status-${name}" role="status"></span></div><p class="muted">${descriptions[name]}</p><label>监听端口<input id="port-${name}" type="number" min="1" max="65535" required aria-label="${titles[name]} 监听端口"></label><p class="service-detail"><span id="detail-${name}"></span><span id="storage-${name}"></span></p><button id="toggle-${name}"></button>`;
   $("serviceControls").append(row);
   const input = $("port-" + name),
     button = $("toggle-" + name);
@@ -215,6 +217,10 @@ async function refreshServices() {
       if (!$("service-" + name)) createServiceCard(name, info);
       renderService(name, info);
     }
+    setText(
+      "storage-ftps",
+      `存储文件 ${s.sdcard.files} 个 · ${(s.sdcard.bytes / 1048576).toFixed(1)} MiB`,
+    );
     setText(
       "runtimeWarnings",
       [

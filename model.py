@@ -77,6 +77,8 @@ class Printer:
         self.rx_web = 0
         self.last_rx = 0
         self.auto_report = True
+        self.sdcard = None
+        self.prepare_left = 0
         self.fault = {
             "error": 0,
             "noack": False,
@@ -458,6 +460,12 @@ class Printer:
             p["gcode_state"] = {"pause": "PAUSE", "resume": "RUNNING", "stop": "IDLE"}[
                 action
             ]
+            if action == "stop":
+                self.prepare_left = 0
+        elif action in ("project_file", "gcode_file"):
+            if busy:
+                raise ValueError("Printer busy")
+            self.start_print(action, c)
         elif action == "clean_print_error":
             p["print_error"] = 0
         elif action == "gcode_line":
@@ -468,6 +476,34 @@ class Printer:
             p["ams_status"] = 0
         else:
             raise ValueError("Command not implemented; no false success")
+
+    PREPARE_SECONDS = 6
+
+    def start_print(self, action, c):
+        # bambulabs_api sends url "ftp:///name"; other clients use a
+        # "/sdcard/name" path or only the file name.
+        if action == "gcode_file":
+            name = c["param"]
+        else:
+            name = c.get("url") or c["file"]
+        name = re.sub(r"^(ftp|file)://", "", name).lstrip("/")
+        name = re.sub(r"^(mnt/)?sdcard/", "", name)
+        if not self.sdcard or not self.sdcard.is_file(name):
+            raise ValueError("Print file not found on virtual SD card")
+        title = c.get("subtask_name") or re.sub(
+            r"(\.gcode)?\.3mf$|\.gcode$", "", name.rsplit("/", 1)[-1], flags=re.I
+        )
+        self.p.update(
+            gcode_state="PREPARE",
+            gcode_file=name,
+            subtask_name=str(title),
+            mc_percent=0,
+            mc_remaining_time=20,
+            layer_num=0,
+            print_error=0,
+            gcode_file_prepare_percent=0,
+        )
+        self.prepare_left = self.PREPARE_SECONDS
 
     def gcode(self, text):
         # Validate the entire batch on a copy before committing any side effect.
@@ -574,7 +610,13 @@ class Printer:
                 )
                 if not left:
                     u["info"] = format(int(u["info"], 16) & ~240, "x")
-        if p["gcode_state"] == "RUNNING":
+        if p["gcode_state"] == "PREPARE" and self.prepare_left > 0:
+            self.prepare_left = max(0, self.prepare_left - elapsed)
+            done = 1 - self.prepare_left / self.PREPARE_SECONDS
+            p["gcode_file_prepare_percent"] = int(done * 100)
+            if not self.prepare_left:
+                p["gcode_state"] = "RUNNING"
+        elif p["gcode_state"] == "RUNNING":
             p["mc_percent"] = min(100, p["mc_percent"] + elapsed / 12)
             layers = p.get("total_layer_num")
             if isinstance(layers, int) and not isinstance(layers, bool) and layers >= 0:

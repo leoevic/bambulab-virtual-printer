@@ -53,6 +53,31 @@ The computer and control screen must have LAN connectivity. Allow the TCP ports 
 
 In xTouch-CN web management, add a LAN device using the computer's LAN IP, access code `12345678` and the virtual `XTSIM…` serial shown on the simulator page. This uses TLS MQTT port 8883 by default.
 
+## File upload and print start (FTPS)
+
+Like a real printer, the simulator accepts files over **implicit FTPS on port 990** (user `bblp`, access code `12345678`, passive mode). The service starts by default; `--ftp-port` changes the port and `--ftp-port 0` disables it. Files are kept in `data/sdcard/` and shared by all virtual printers, because FTP carries no serial number. Limits: 512 MiB per file, 2 GiB in total, 200 files.
+
+```python
+import bambulabs_api as bl
+
+printer = bl.Printer("SIMULATOR-IP", "12345678", "XTSIMP1S")
+printer.connect()
+# wait until printer.mqtt_client_ready() is true
+with open("part.gcode.3mf", "rb") as file:
+    printer.upload_file(file, "part.gcode.3mf")
+printer.start_print("part.gcode.3mf", 1)
+```
+
+The MQTT commands `project_file` and `gcode_file` start a simulated print: about 6 seconds of `PREPARE`, then `RUNNING`. A missing file or a print already in progress is rejected with `9001`. File contents are not evaluated: temperatures, layer count and duration do not come from the file.
+
+On Linux, port 990 usually needs extra privileges (for example `sudo sysctl net.ipv4.ip_unprivileged_port_start=990`).
+
+### Connecting from Docker containers
+
+When the client app runs in Docker and the simulator on the host, use `host.docker.internal` or the host's IPv4 LAN address (on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` in Compose). Start the simulator with `--bind 0.0.0.0`.
+
+`OSError: [Errno 101] Network is unreachable` can be misleading here: `host.docker.internal` has an IPv6 address besides the IPv4 one, often unreachable from containers. If the IPv4 connection also fails (for example “connection refused” because the service is not running), Python reports only the IPv6 error. Check first that the service is running and the firewall allows TCP 990 and 8883.
+
 ## Camera and video tests
 
 Camera streams and print thumbnails are separate features. This simulator does not provide Bambu Cloud task history or the official thumbnail CDN; cloud task thumbnails require an actual print job. Local video tests do not depend on cloud task images. xTouch-CN can link a local camera connection automatically by serial number; conflicting local candidates require an explicit selection.
@@ -95,7 +120,7 @@ Ports below 1024 may require additional privileges on Linux. Software-only tests
 { "service": "rtsps", "enabled": true, "port": 322 }
 ```
 
-`service` is `mqtt`, `rtsps` or `jpeg`. Stopping disconnects that service's clients; other services remain available. Ports are 1–65535. Enabled states are not persisted.
+`service` is `mqtt`, `ftps`, `rtsps` or `jpeg`. Stopping disconnects that service's clients; other services remain available. Ports are 1–65535. Enabled states are not persisted.
 
 ### Camera API
 
@@ -162,7 +187,7 @@ Up to 100 virtual combinations, 24 MQTT connections and eight concurrent connect
 ### Regression tests
 
 ```sh
-python -m unittest -v selftest camera_test diagnostics_test
+python -m unittest -v selftest camera_test diagnostics_test ftps_test
 ```
 
 Tests cover model/AMS state, temperature and drying limits, bindings, external spools, cold extrusion, TLS authentication, QoS 0/1, topic isolation, keepalive, slow clients, deltas and cross-origin write protection.
@@ -199,6 +224,7 @@ Logs live under `data/logs/`, or `logs/` within a custom `--data-dir`. Files are
 | ------------ | ----------------------------------------------------------------------------------- |
 | `runtime`    | Startup, services, configuration and exceptions                                     |
 | `mqtt`       | Printer and AMS communication                                                       |
+| `ftps`       | FTPS file transfers |
 | `camera`     | RTSPS/JPEG camera transport                                                         |
 | `http`       | Management page/API requests                                                        |
 | `comparison` | Read-only comparison summaries, created only when the optional tool is run manually |
@@ -218,11 +244,11 @@ Passwords, tokens, access codes and authorization fields are redacted. HTTP head
 | Delta is quickly overwritten                     | Pause automatic reports; check for control commands or manual full pushes                             |
 | RFID or drying rejected                          | Check AMS type, slot, binding, temperature, duration and busy state; Lite has neither RFID nor drying |
 
-The simulator never forwards commands to real printers. FTP, real cloud authentication, complete mechanical and rack workflows, and drying physics are not emulated. MQTT is a test subset without QoS2, wildcard subscriptions, retained messages, persistent sessions or will delivery. Protocol tests for newer models do not establish physical printer validation.
+The simulator never forwards commands to real printers. Real cloud authentication, complete mechanical and rack workflows, and drying physics are not emulated. MQTT is a test subset without QoS2, wildcard subscriptions, retained messages, persistent sessions or will delivery. Protocol tests for newer models do not establish physical printer validation.
 
 ## Development and licensing
 
-Run the regression suite with `python -m unittest -v selftest camera_test diagnostics_test`. The dashboard uses native JavaScript and requires no frontend build. `model.py` implements printer state and commands; MQTT, cameras, service management and diagnostics have separate modules. `catalog.json` records capability snapshots and upstream sources.
+Run the regression suite with `python -m unittest -v selftest camera_test diagnostics_test ftps_test`. The dashboard uses native JavaScript and requires no frontend build. `model.py` implements printer state and commands; MQTT, cameras, service management and diagnostics have separate modules. `catalog.json` records capability snapshots and upstream sources.
 
 Source is distributed under GPLv3. See [License and attribution](LICENSE.md) for image, capability-data and dependency notices.
 

@@ -61,7 +61,7 @@ export function translate(value) {
     );
   }
   const startup =
-    /^(mqtt|rtsps|jpeg) could not start: (.+)\. Check port usage and permissions\.$/.exec(
+    /^(mqtt|ftps|rtsps|jpeg) could not start: (.+)\. Check port usage and permissions\.$/.exec(
       text,
     );
   if (startup && language !== "en") {

@@ -347,12 +347,21 @@ export const messages = {
   "个文件 · 保留 7 天、总量最多 64 MiB · UTC 会话命名":
     "files · retained for 7 days, up to 64 MiB total · UTC session names",
   "加载中…": "Loading…",
+  "文件传输":
+    "File transfer",
+  "FTPS 登录、上传、下载、删除和传输错误；不记录访问码与文件内容。":
+    "FTPS logins, uploads, downloads, deletions and transfer errors. Access codes and file contents are not recorded.",
+  "FTPS 文件存储":
+    "FTPS file storage",
+  "TLS / FTPS · 文件上传、下载与打印启动":
+    "TLS / FTPS · file upload, download and print start",
   "BambuLab Virtual Printer · 机型 / AMS 能力":
     "BambuLab Virtual Printer · Printer / AMS capabilities",
 };
 
 // Complete dynamic sentences keep word order and interpolation stable.
 export const templates = [
+  ["存储文件 {0} 个 · {1} MiB", "Stored files: {0} · {1} MiB"],
   [
     "模拟器在线 · {0} 个 MQTT 连接 · {1} min",
     "Simulator online · {0} MQTT connections · {1} min",
@@ -428,6 +437,10 @@ export const errors = {
   "Virtual move outside test bounds": "虚拟移动超出测试范围",
   "Command not implemented; no false success":
     "此命令尚未模拟，不会返回虚假成功",
+  "Print file not found on virtual SD card":
+    "虚拟 SD 卡中找不到打印文件",
+  "Printer busy":
+    "打印机忙碌中",
   "Failed to fetch": "无法连接管理服务，请检查服务是否运行",
   "The operation was aborted due to timeout":
     "请求超时，结果尚未确认，请检查服务状态",

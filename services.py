@@ -11,6 +11,7 @@ import time
 
 from bootstrap import dependencies_ready
 from camera import start_services
+from ftps import start_server as start_ftps
 from model import ROOT
 from mqtt import LOCK, certificate, mqtt_server
 
@@ -22,7 +23,7 @@ class Services:
         self.lab, self.bind = lab, "127.0.0.1"
         self.lock = threading.RLock()
         self.running = {}
-        self.ports = {"mqtt": 8883, "rtsps": 322, "jpeg": 6000}
+        self.ports = {"mqtt": 8883, "ftps": 990, "rtsps": 322, "jpeg": 6000}
         self.events = collections.deque(maxlen=100)
         self.failures = {}
 
@@ -59,6 +60,7 @@ class Services:
                     for name in self.ports
                 },
                 "events": list(self.events),
+                "sdcard": self.lab.sdcard.status(),
                 "logStorage": {
                     "lastError": self.lab.logs.last_error,
                     "failedRecords": self.lab.logs.failed_records,
@@ -128,6 +130,14 @@ class Services:
                     if name == "mqtt":
                         server = mqtt_server(self.lab, self.bind, port)
                         self.lab.port = port
+                    elif name == "ftps":
+                        server = start_ftps(
+                            self.lab.sdcard,
+                            self.lab.logs,
+                            self.bind,
+                            port,
+                            *certificate(self.lab.data_dir),
+                        )
                     else:
                         server = start_services(
                             self.lab.camera,

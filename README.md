@@ -53,6 +53,31 @@ python bootstrap.py --bind 0.0.0.0 --http-port 8894 --mqtt-port 8883 --data-dir 
 
 在 xTouch-CN 网页后台添加局域网设备，填写电脑的局域网 IP、访问码 `12345678` 和管理页面显示的虚拟序列号 `XTSIM…`。此方式默认使用 TLS MQTT 8883。
 
+## 文件上传与打印启动（FTPS）
+
+与实体打印机一样，模拟器通过 **990 端口的隐式 FTPS** 接收文件（用户 `bblp`，访问码 `12345678`，被动模式）。该服务默认启动；`--ftp-port` 修改端口，`--ftp-port 0` 关闭。文件保存在 `data/sdcard/`，由所有虚拟打印机共享，因为 FTP 不携带序列号。限制：单文件 512 MiB、总量 2 GiB、最多 200 个文件。
+
+```python
+import bambulabs_api as bl
+
+printer = bl.Printer("模拟器IP", "12345678", "XTSIMP1S")
+printer.connect()
+# 等待 printer.mqtt_client_ready() 为真
+with open("part.gcode.3mf", "rb") as file:
+    printer.upload_file(file, "part.gcode.3mf")
+printer.start_print("part.gcode.3mf", 1)
+```
+
+MQTT 命令 `project_file` 与 `gcode_file` 会启动模拟打印：约 6 秒 `PREPARE` 后进入 `RUNNING`。文件不存在或正在打印时返回 `9001`。不解析文件内容：温度、层数与时长并非来自文件。
+
+Linux 上监听 990 端口通常需要额外权限（例如 `sudo sysctl net.ipv4.ip_unprivileged_port_start=990`）。
+
+### 从 Docker 容器连接
+
+客户端在 Docker 中、模拟器在宿主机时，使用 `host.docker.internal` 或宿主机的 IPv4 局域网地址（Linux 上在 Compose 中添加 `extra_hosts: ["host.docker.internal:host-gateway"]`），并以 `--bind 0.0.0.0` 启动模拟器。
+
+此时 `OSError: [Errno 101] Network is unreachable` 可能具有误导性：`host.docker.internal` 除 IPv4 外还有容器内通常无法访问的 IPv6 地址。若 IPv4 连接同样失败（例如服务未启动导致连接被拒绝），Python 只报告 IPv6 错误。请先确认服务已启动且防火墙放行 TCP 990 与 8883。
+
 ## 摄像头与视频测试
 
 摄像头码流与打印缩略图是独立功能。本模拟器不提供拓竹云任务历史或官方缩略图 CDN，云端任务缩略图需通过真实打印任务获取。本地视频测试不依赖云端任务图片。xTouch-CN 可按同一序列号自动关联本地摄像头连接；多个候选冲突时需明确选择。
@@ -95,7 +120,7 @@ Linux 上低于 1024 的端口可能需要额外权限；纯软件测试可使�
 { "service": "rtsps", "enabled": true, "port": 322 }
 ```
 
-`service` 为 `mqtt`、`rtsps` 或 `jpeg`。关闭服务会断开对应客户端，其他服务继续运行；端口范围 1–65535，启停状态不持久化。
+`service` 为 `mqtt`、`ftps`、`rtsps` 或 `jpeg`。关闭服务会断开对应客户端，其他服务继续运行；端口范围 1–65535，启停状态不持久化。
 
 ### 摄像头 API
 
@@ -162,7 +187,7 @@ Linux 上低于 1024 的端口可能需要额外权限；纯软件测试可使�
 ### 回归测试
 
 ```sh
-python -m unittest -v selftest camera_test diagnostics_test
+python -m unittest -v selftest camera_test diagnostics_test ftps_test
 ```
 
 覆盖机型 / AMS 状态、设温及烘干范围、绑定、外置、冷挤出、TLS 认证、QoS 0/1、主题隔离、保活、慢连接隔离、增量和 HTTP 防跨站写入。
@@ -199,6 +224,7 @@ python compare_p1s.py --config /private/xtouch-backup.json --output /private/p1s
 | ------------ | -------------------------------------------------------------- |
 | `runtime`    | 启动、服务、配置和异常                                         |
 | `mqtt`       | 打印机与 AMS 通信                                              |
+| `ftps`       | FTPS 文件传输 |
 | `camera`     | RTSPS / JPEG 摄像头传输                                        |
 | `http`       | 管理页及 API 访问                                              |
 | `comparison` | 只读对照工具的结果摘要，手动运行后生成；不会自动连接真实打印机 |
@@ -218,11 +244,11 @@ python compare_p1s.py --config /private/xtouch-backup.json --output /private/p1s
 | 增量很快被覆盖           | 暂停自动上报；检查是否还有控制命令或手动完整推送                          |
 | RFID / 烘干被拒绝        | 核对 AMS 类型、槽位、绑定、温度、时长及忙碌状态；Lite 无 RFID 和烘干      |
 
-模拟器不会向真实打印机转发命令。FTP、真实云端鉴权、完整机械运动及换热端流程、材料干燥物理过程均未模拟。MQTT 是测试用子集，不支持 QoS2、通配符订阅、保留消息、持久会话或遗嘱投递。新机型的协议测试不代表对应实体打印机已验证。
+模拟器不会向真实打印机转发命令。真实云端鉴权、完整机械运动及换热端流程、材料干燥物理过程均未模拟。MQTT 是测试用子集，不支持 QoS2、通配符订阅、保留消息、持久会话或遗嘱投递。新机型的协议测试不代表对应实体打印机已验证。
 
 ## 开发与许可
 
-运行回归测试：`python -m unittest -v selftest camera_test diagnostics_test`。网页使用原生 JavaScript，无需前端构建。打印机状态与命令位于 `model.py`，MQTT、摄像头、服务管理及诊断分别位于同名模块；能力快照与上游来源记录在 `catalog.json`。
+运行回归测试：`python -m unittest -v selftest camera_test diagnostics_test ftps_test`。网页使用原生 JavaScript，无需前端构建。打印机状态与命令位于 `model.py`，MQTT、摄像头、服务管理及诊断分别位于同名模块；能力快照与上游来源记录在 `catalog.json`。
 
 本项目采用 GPLv3。打印机图片与能力数据的来源、授权及依赖说明见 [许可证与素材归属](LICENSE.md)。
 

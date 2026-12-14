@@ -10,6 +10,7 @@ import threading
 import time
 
 from camera import Camera
+from ftps import SDCard
 from diagnostics import LogStore
 from model import ROOT, Printer
 from mqtt import LOCK, mqtt_string
@@ -39,6 +40,7 @@ class Lab:
                     "management.py",
                     "diagnostics.py",
                     "camera.py",
+                    "ftps.py",
                     "bootstrap.py",
                     "catalog.json",
                     "web/index.html",
@@ -61,6 +63,7 @@ class Lab:
         self.errors = collections.deque(maxlen=40)
         self.port = 8883
         self.camera = Camera(self.data_dir, self.logs)
+        self.sdcard = SDCard(self.data_dir)
         self.services = Services(self)
         saved = self.data_dir / "combinations.json"
         specs = (
@@ -103,6 +106,7 @@ class Lab:
     def add(self, spec, save=True):
         p = Printer(spec)
         p.log = self.logs
+        p.sdcard = self.sdcard
         if p.serial not in self.printers and len(self.printers) >= 100:
             raise ValueError("Maximum 100 virtual printers")
         self.printers[p.serial] = p
@@ -225,6 +229,12 @@ def main(logs=None):
     parser.add_argument("--http-port", type=int, default=8894)
     parser.add_argument("--mqtt-port", type=int, default=8883)
     parser.add_argument(
+        "--ftp-port",
+        type=int,
+        default=990,
+        help="Implicit FTPS file upload, clients expect 990; 0 disables",
+    )
+    parser.add_argument(
         "--camera-port",
         type=int,
         default=0,
@@ -244,6 +254,7 @@ def main(logs=None):
     lab.services.ports["mqtt"] = args.mqtt_port
     for name, port in [
         ("mqtt", args.mqtt_port),
+        ("ftps", args.ftp_port),
         ("rtsps", args.camera_port),
         ("jpeg", args.jpeg_port),
     ]:
