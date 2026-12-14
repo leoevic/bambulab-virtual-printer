@@ -280,6 +280,24 @@ class CameraTests(unittest.TestCase):
         with self.assertRaises(EOFError):
             c.exact(1)
 
+    def test_jpeg_header_arrives_alone(self):
+        """bambulabs_api identifies the header by the size of a single read."""
+        port = self.server("jpeg", fps=30)
+        c = self.client(port)
+        c.socket.sendall(
+            struct.pack("<IIII32s32s", 0x40, 0x3000, 0, 0, b"bblp", b"12345678")
+        )
+        for _ in range(3):
+            header = c.socket.recv(4096)
+            self.assertEqual(len(header), 16)
+            size = int.from_bytes(header[:3], "little")
+            frame = b""
+            while len(frame) < size:
+                frame += c.socket.recv(4096)
+            self.assertEqual(len(frame), size)
+            self.assertTrue(frame.startswith(b"\xff\xd8\xff\xe0"))
+            self.assertTrue(frame.endswith(b"\xff\xd9"))
+
     def test_validation_persistence_and_active_disconnect(self):
         for patch in [
             {"fps": 0},

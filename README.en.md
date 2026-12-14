@@ -86,7 +86,7 @@ Camera streams and print thumbnails are separate features. This simulator does n
 
 ![Camera scenarios](docs/images/camera.en.png)
 
-Start the project and use **Services and runtime** to start/stop MQTT, RTSPS and JPEG and set their ports. No separate camera process is needed. MQTT starts by default; both cameras start disabled on every launch. Camera scenario settings are saved separately. Stop a service before changing its port. The page shows runtime/dependency versions, media readiness and recent service/camera events and a central file catalogue for diagnostic preview/download. Port conflicts or insufficient permissions leave the management page available.
+Start the project and use **Services and runtime** to start/stop MQTT, RTSPS and JPEG and set their ports. No separate camera process is needed. MQTT, FTPS and the JPEG camera start by default; RTSPS starts disabled on every launch. Camera scenario settings are saved separately. Stop a service before changing its port. The page shows runtime/dependency versions, media readiness and recent service/camera events and a central file catalogue for diagnostic preview/download. Port conflicts or insufficient permissions leave the management page available.
 
 Service cards use green borders for running listeners, red for disabled listeners or startup failures, and amber while switching, with matching text labels. If management becomes unreachable, cards show an unknown state and disable their controls until connectivity returns. Ports accept 1–65535; correct a conflicting port and retry after a startup failure. Duplicate operations are blocked during transitions. Section navigation links to services, printers, cameras and logs. Delay and frame-limit controls are enabled only for their corresponding scenarios; JPEG-only faults are labelled explicitly.
 
@@ -96,7 +96,7 @@ Camera services share the MQTT bind address and local TLS certificate. Optional 
 python bootstrap.py --bind 0.0.0.0 --camera-port 322 --jpeg-port 6000
 ```
 
-Both camera ports are disabled by default. The camera panel shows listening ports, clients and frame counts, and controls scenarios, authentication, TCP fragmentation and source files. Applying options closes existing camera connections; reconnecting clients use the new configuration.
+The JPEG camera on port 6000 starts by default (`--jpeg-port 0` disables it); RTSPS is disabled by default. The camera panel shows listening ports, clients and frame counts, and controls scenarios, authentication, TCP fragmentation and source files. Applying options closes existing camera connections; reconnecting clients use the new configuration.
 
 | Interface            | Connection                                                                      |
 | -------------------- | ------------------------------------------------------------------------------- |

@@ -243,8 +243,8 @@ def main(logs=None):
     parser.add_argument(
         "--jpeg-port",
         type=int,
-        default=0,
-        help="Enable Bambu JPEG/TLS, typically 6000; 0 disables",
+        default=6000,
+        help="Bambu JPEG/TLS camera, clients expect 6000; 0 disables",
     )
     parser.add_argument("--data-dir", type=pathlib.Path, default=ROOT / "data")
     args = parser.parse_args()

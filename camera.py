@@ -318,9 +318,8 @@ class CameraHandler(socketserver.BaseRequestHandler):
             return
         frame = self.server.camera.source(self.cfg["jpegSource"], ".jpg").read_bytes()
         if self.cfg["mode"] == "truncated-frame":
-            self.send(
-                struct.pack("<IIII", len(frame), 0, 0, 0) + frame[: len(frame) // 2]
-            )
+            self.send(struct.pack("<IIII", len(frame), 0, 0, 0))
+            self.send(frame[: len(frame) // 2])
             self.server.camera.event("intentional-drop", transport="jpeg")
             return
         expires = time.monotonic() + 300
@@ -338,7 +337,10 @@ class CameraHandler(socketserver.BaseRequestHandler):
                     except socket.timeout:
                         continue
                 return
-            self.send(struct.pack("<IIII", len(frame), i, 0, 0) + frame)
+            # Printers send the header as its own TLS record. bambulabs_api
+            # drops the stream if one read returns more than these 16 bytes.
+            self.send(struct.pack("<IIII", len(frame), i, 0, 0))
+            self.send(frame)
             self.server.camera.event("frame", transport="jpeg")
             if self.cfg["mode"] == "drop" and i + 1 >= self.cfg["dropAfter"]:
                 self.server.camera.event("intentional-drop", transport="jpeg")

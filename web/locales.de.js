@@ -124,8 +124,8 @@ export const messages = {
   收发记录: "Datenverkehrsprotokoll",
   暂停刷新日志: "Protokollaktualisierung pausieren",
   摄像头传输测试: "Kameraübertragungstests",
-  "合成彩图；在上方直接开启 RTSPS 或 JPEG 服务，默认关闭。测试凭据 bblp / 12345678。修改场景后客户端会重连。":
-    "Synthetisches Farbbild. RTSPS oder JPEG oben aktivieren; beide sind standardmäßig aus. Test-Zugangsdaten: bblp / 12345678. Beim Ändern des Szenarios verbinden sich Kamera-Clients neu.",
+  "合成彩图；在上方直接开启 RTSPS 或 JPEG 服务，JPEG 默认开启，RTSPS 默认关闭。测试凭据 bblp / 12345678。修改场景后客户端会重连。":
+    "Synthetisches Farbbild. RTSPS oder JPEG oben aktivieren; JPEG ist standardmäßig an, RTSPS aus. Test-Zugangsdaten: bblp / 12345678. Beim Ändern des Szenarios verbinden sich Kamera-Clients neu.",
   场景与时序: "Szenario und Timing",
   场景: "Szenario",
   正常视频: "Normales Video",

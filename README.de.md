@@ -86,7 +86,7 @@ Kamerastreams und Druckvorschaubilder sind getrennte Funktionen. Der Simulator b
 
 ![Kameraszenarien](docs/images/camera.en.png)
 
-Projekt starten und unter **Dienste und Laufzeitumgebung** MQTT, RTSPS und JPEG starten bzw. stoppen und deren Ports festlegen. Ein separater Kameraprozess ist nicht nötig. MQTT startet standardmäßig; beide Kameras sind nach jedem Start deaktiviert. Die Einstellungen der Kameraszenarien werden separat gespeichert. Vor dem Ändern eines Ports den Dienst stoppen. Die Seite zeigt Versionen von Laufzeit und Abhängigkeiten, die Verfügbarkeit der Medien, aktuelle Dienst- und Kameraereignisse sowie eine zentrale Dateiliste zum Ansehen und Herunterladen der Diagnosedaten. Bei Portkonflikten oder fehlenden Berechtigungen bleibt die Verwaltungsseite erreichbar.
+Projekt starten und unter **Dienste und Laufzeitumgebung** MQTT, RTSPS und JPEG starten bzw. stoppen und deren Ports festlegen. Ein separater Kameraprozess ist nicht nötig. MQTT, FTPS und die JPEG-Kamera starten standardmäßig; RTSPS ist nach jedem Start deaktiviert. Die Einstellungen der Kameraszenarien werden separat gespeichert. Vor dem Ändern eines Ports den Dienst stoppen. Die Seite zeigt Versionen von Laufzeit und Abhängigkeiten, die Verfügbarkeit der Medien, aktuelle Dienst- und Kameraereignisse sowie eine zentrale Dateiliste zum Ansehen und Herunterladen der Diagnosedaten. Bei Portkonflikten oder fehlenden Berechtigungen bleibt die Verwaltungsseite erreichbar.
 
 Dienstkarten haben einen grünen Rand, wenn der Dienst lauscht, einen roten, wenn er deaktiviert ist oder nicht gestartet werden konnte, und einen gelben während des Umschaltens, jeweils mit passender Textbeschriftung. Ist die Verwaltung nicht erreichbar, zeigen die Karten einen unbekannten Zustand und ihre Bedienelemente sind gesperrt, bis die Verbindung wiederhergestellt ist. Ports dürfen zwischen 1 und 65535 liegen; nach einem Startfehler den Portkonflikt beheben und erneut versuchen. Doppelte Aktionen werden während des Umschaltens blockiert. Die Bereichsnavigation führt zu Diensten, Druckern, Kameras und Protokollen. Felder für Verzögerung und Bildanzahl sind nur beim jeweiligen Szenario aktiv; Fehler, die nur JPEG betreffen, sind entsprechend gekennzeichnet.
 
@@ -96,7 +96,7 @@ Die Kameradienste verwenden dieselbe Bind-Adresse und dasselbe lokale TLS-Zertif
 python bootstrap.py --bind 0.0.0.0 --camera-port 322 --jpeg-port 6000
 ```
 
-Beide Kameraports sind standardmäßig deaktiviert. Der Kamerabereich zeigt Listen-Ports, Clients und Bildzähler und steuert Szenarien, Authentifizierung, TCP-Fragmentierung und Quelldateien. Beim Anwenden der Einstellungen werden bestehende Kameraverbindungen geschlossen; neu verbundene Clients verwenden die neue Konfiguration.
+Die JPEG-Kamera auf Port 6000 startet standardmäßig (`--jpeg-port 0` schaltet sie ab); RTSPS ist standardmäßig deaktiviert. Der Kamerabereich zeigt Listen-Ports, Clients und Bildzähler und steuert Szenarien, Authentifizierung, TCP-Fragmentierung und Quelldateien. Beim Anwenden der Einstellungen werden bestehende Kameraverbindungen geschlossen; neu verbundene Clients verwenden die neue Konfiguration.
 
 | Schnittstelle        | Verbindung                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------- |
