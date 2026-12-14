@@ -47,6 +47,7 @@ def main():
         "web/i18n.js",
         "web/activity.js",
         "web/locales.js",
+        "web/locales.de.js",
         "assets/camera/test.h264",
         "assets/camera/test.jpg",
     ):

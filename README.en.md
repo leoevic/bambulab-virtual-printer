@@ -1,6 +1,6 @@
 # BambuLab Virtual Printer
 
-[简体中文](README.md) | English
+[简体中文](README.md) | English | [Deutsch](README.de.md)
 
 A local Bambu printer and AMS MQTT simulator with web-based combinations, virtual controls, fault injection and communication monitoring. Use it with [xTouch-CN](https://github.com/tbc0309/xTouch-CN) or other clients, without a physical printer, Bambu account or external MQTT broker.
 

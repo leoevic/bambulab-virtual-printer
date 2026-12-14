@@ -51,6 +51,7 @@ class Lab:
                     "web/ui.js",
                     "web/i18n.js",
                     "web/locales.js",
+                    "web/locales.de.js",
                     "web/style.css",
                     "assets/camera/test.h264",
                     "assets/camera/test.jpg",

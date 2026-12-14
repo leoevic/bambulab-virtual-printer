@@ -346,6 +346,7 @@ export const messages = {
   "数据目录 /": "Data directory /",
   "个文件 · 保留 7 天、总量最多 64 MiB · UTC 会话命名":
     "files · retained for 7 days, up to 64 MiB total · UTC session names",
+  "加载中…": "Loading…",
   "BambuLab Virtual Printer · 机型 / AMS 能力":
     "BambuLab Virtual Printer · Printer / AMS capabilities",
 };

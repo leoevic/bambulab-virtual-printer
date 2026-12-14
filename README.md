@@ -1,6 +1,6 @@
 # BambuLab Virtual Printer
 
-简体中文 | [English](README.en.md)
+简体中文 | [English](README.en.md) | [Deutsch](README.de.md)
 
 本地运行的拓竹打印机与 AMS MQTT 模拟器，提供网页组合管理、虚拟控制、故障注入和通信监控。可用于 [xTouch-CN](https://github.com/tbc0309/xTouch-CN) 等客户端联调，无需真实打印机、拓竹账号或外部 MQTT Broker。
 
